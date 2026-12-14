@@ -8,6 +8,7 @@ public enum StockIcon implements IconSet {
 
 	CHOOSE_OK,
 	CHOOSE_CANCEL,
+	CHOOSE_OK_SYMBOLIC,
 	
 	ACTION_REFRESH_SYMBOLIC,
 	

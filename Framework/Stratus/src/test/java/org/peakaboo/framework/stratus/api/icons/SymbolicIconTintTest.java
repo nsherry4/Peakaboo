@@ -36,7 +36,7 @@ public class SymbolicIconTintTest {
 	private static final String[] SYMBOLIC = {
 		"edit-copy", "window-close", "edit-undo", "edit-redo", "app-help", "app-about",
 		"document-open-symbolic", "document-save-symbolic", "find", "go-up", "zoom-in",
-		"menu-main", "selection-all"
+		"menu-main", "selection-all", "choose-ok-symbolic"
 	};
 
 	/** Icons that must survive untouched. */

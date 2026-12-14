@@ -20,9 +20,9 @@ import org.peakaboo.filter.model.FilterType;
 import org.peakaboo.framework.bolt.plugin.core.PluginDescriptor;
 import org.peakaboo.framework.stratus.api.Spacing;
 import org.peakaboo.framework.stratus.api.icons.IconSize;
-import org.peakaboo.framework.stratus.api.icons.StockIcon;
 import org.peakaboo.framework.stratus.components.panels.ClearPanel;
 import org.peakaboo.framework.stratus.components.ui.itemlist.SelectionListControls;
+import org.peakaboo.ui.swing.app.PeakabooIcons;
 
 
 class FilterSelectionList extends ClearPanel
@@ -62,7 +62,7 @@ class FilterSelectionList extends ClearPanel
 		tree.setShowsRootHandles(true);
 		
 		FilterSelectionRenderer renderer = new FilterSelectionRenderer();
-		renderer.setLeafIcon(StockIcon.MISC_EXECUTABLE.toImageIcon(IconSize.BUTTON));
+		renderer.setLeafIcon(PeakabooIcons.FILTER_SIGNAL.toImageIcon(IconSize.BUTTON));
 		tree.setCellRenderer(renderer);
 
 		tree.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);

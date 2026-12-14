@@ -9,8 +9,10 @@ import javax.swing.SwingUtilities;
 import javax.swing.tree.TreePath;
 
 import org.peakaboo.framework.stratus.api.Spacing;
+import org.peakaboo.framework.stratus.api.Stratus;
 import org.peakaboo.framework.stratus.api.icons.StockIcon;
 import org.peakaboo.framework.stratus.components.ui.fluentcontrols.button.FluentButton;
+import org.peakaboo.framework.stratus.components.ui.fluentcontrols.button.FluentButtonSize;
 import org.peakaboo.framework.stratus.components.ui.header.HeaderBox;
 
 
@@ -23,15 +25,16 @@ public abstract class SelectionListControls extends HeaderBox
 		super();
 		
 		FluentButton add = new FluentButton()
-				.withIcon(StockIcon.CHOOSE_OK)
+				.withIcon(StockIcon.CHOOSE_OK_SYMBOLIC, Stratus.getTheme().getHighlightText())
+				.withStateDefault()
+				.withButtonSize(FluentButtonSize.LARGE)
 				.withTooltip("Add Selected " + name)
-				.withBordered(false)
 				.withAction(() -> approve());
 		
 		FluentButton cancel = new FluentButton()
-				.withIcon(StockIcon.CHOOSE_CANCEL)
+				.withIcon(StockIcon.GO_PREVIOUS)
+				.withButtonSize(FluentButtonSize.LARGE)
 				.withTooltip("Discard Selections")
-				.withBordered(false)
 				.withAction(() -> cancel());
 
 		setBorder(Spacing.bSmall());

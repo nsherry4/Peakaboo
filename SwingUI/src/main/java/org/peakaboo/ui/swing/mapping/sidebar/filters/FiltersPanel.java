@@ -34,6 +34,7 @@ import org.peakaboo.framework.stratus.components.ui.itemlist.SelectionListContro
 import org.peakaboo.mapping.filter.model.MapFilter;
 import org.peakaboo.mapping.filter.model.MapFilterRegistry;
 import org.peakaboo.mapping.filter.plugin.MapFilterPlugin;
+import org.peakaboo.ui.swing.app.PeakabooIcons;
 
 public class FiltersPanel extends JPanel {
 
@@ -213,7 +214,7 @@ public class FiltersPanel extends JPanel {
 		tree.getSelectionModel().setSelectionMode(TreeSelectionModel.SINGLE_TREE_SELECTION);
 		DefaultTreeCellRenderer renderer = new DefaultTreeCellRenderer();
 		renderer.setBorder(Spacing.bMedium());
-		renderer.setLeafIcon(StockIcon.MISC_EXECUTABLE.toImageIcon(IconSize.BUTTON));
+		renderer.setLeafIcon(PeakabooIcons.FILTER_SIGNAL.toImageIcon(IconSize.BUTTON));
 		tree.setCellRenderer(renderer);
 		
 		

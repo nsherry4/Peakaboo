@@ -18,6 +18,7 @@ public enum PeakabooIcons implements IconSet {
 	
 	AUTO,
 	FILTER,
+	FILTER_SIGNAL,
 	PLUGIN_SYMBOLIC,
 
 	SELECT_RECTANGULAR,
