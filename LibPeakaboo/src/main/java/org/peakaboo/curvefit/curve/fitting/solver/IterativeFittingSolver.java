@@ -93,7 +93,7 @@ public class IterativeFittingSolver implements FittingSolver {
 	
 	@Override
 	public String pluginDescription() {
-		return "Greedy fitting with extra refinement passes to improve fit and order independence";
+		return "Greedy fitting with refinement passes for better, order-independent fits";
 	}
 	
 	@Override

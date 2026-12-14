@@ -8,10 +8,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+import javax.swing.AbstractButton;
 import javax.swing.ButtonGroup;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -43,9 +45,13 @@ import org.peakaboo.framework.stratus.components.Banner;
 import org.peakaboo.framework.stratus.components.panels.ClearPanel;
 import org.peakaboo.framework.stratus.components.stencil.Stencil;
 import org.peakaboo.framework.stratus.components.stencil.StencilListCellRenderer;
+import org.peakaboo.framework.stratus.components.ui.fluentcontrols.button.FluentButton;
+import org.peakaboo.framework.stratus.components.ui.fluentcontrols.button.FluentButtonConfig.BorderStyle;
+import org.peakaboo.framework.stratus.components.ui.fluentcontrols.button.FluentButtonSize;
 import org.peakaboo.framework.stratus.components.ui.header.HeaderLayer;
 import org.peakaboo.framework.stratus.components.ui.options.OptionBlock;
 import org.peakaboo.framework.stratus.components.ui.options.OptionBlocksPanel;
+import org.peakaboo.framework.stratus.components.ui.options.OptionBox;
 import org.peakaboo.framework.stratus.components.ui.options.OptionCheckBox;
 import org.peakaboo.framework.stratus.components.ui.options.OptionColours;
 import org.peakaboo.framework.stratus.components.ui.options.OptionCustomComponent;
@@ -67,6 +73,9 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 	// A single banner shared by all cards, notices persist as the user
 	// navigates, but only the most recently set message is shown
 	private final Banner notice = new Banner("", Banner.styleInfo());
+
+	// Refreshes the pins which mark, or set, the per-session options new sessions start with
+	private final List<Runnable> pinUpdates = new ArrayList<>();
 
 	public AdvancedOptionsPanel(PlotPanel parent, PlotController controller) {
 		super(parent, true);
@@ -168,7 +177,43 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 		outer.add(sidebar, BorderLayout.WEST);
 		
 		setBody(outer);
+		updatePins();
 		
+	}
+
+	/** Single default pin widget factory which takes functions for actions / state checks */
+	private void addDefaultPin(OptionBox row, AbstractButton control, BooleanSupplier inUse, BooleanSupplier isDefault, Runnable makeDefault) {
+
+		FluentButton pin = new FluentButton()
+				.withIcon(PeakabooIcons.PIN, IconSize.BUTTON, Stratus.getTheme().getControlText())
+				.withTooltip("Make this option the default for new sessions")
+				.withBordered(BorderStyle.ACTIVE)
+				.withButtonSize(FluentButtonSize.COMPACT)
+				.withAction(() -> {
+					makeDefault.run();
+					updatePins();
+				});
+
+		// Current default indicator, same size as button so it's not twitchy
+		JLabel pinned = new JLabel(PeakabooIcons.PIN_FILLED.toImageIcon(IconSize.BUTTON, Stratus.getTheme().getHighlight()));
+		pinned.setToolTipText("The default for new sessions");
+		pinned.setPreferredSize(pin.getPreferredSize());
+		pinned.setMaximumSize(pin.getPreferredSize());
+
+		// Add both components and set visibility on each as needed (at most one at a time)
+		row.add(pinned);
+		row.add(pin);
+
+		control.addItemListener(e -> updatePins());
+		pinUpdates.add(() -> {
+			pinned.setVisible(isDefault.getAsBoolean());
+			pin.setVisible(inUse.getAsBoolean() && !isDefault.getAsBoolean());
+		});
+
+	}
+
+	private void updatePins() {
+		pinUpdates.forEach(Runnable::run);
 	}
 
 	
@@ -344,6 +389,13 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 				.withListener(controller.fitting()::setShowEscapePeaks);
 
 		detector.add(escapeToggle);
+		addDefaultPin(
+				escapeToggle,
+				escapeToggle.getCheckbox(),
+				() -> true,
+				() -> escapeToggle.isSelected() == Settings.getDefaultEscapePeaks(),
+				() -> Settings.setDefaultEscapePeaks(escapeToggle.isSelected())
+			);
 		
 
 		
@@ -355,7 +407,9 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 		FittingController fits = controller.fitting();
 		OptionBlock materialBlock = makeRadioBlock(materials, 
 				() -> fits.getDetectorMaterial().get(), 
-				m -> fits.setDetectorMaterial(m.type())
+				m -> fits.setDetectorMaterial(m.type()),
+				() -> Settings.getDefaultDetectorMaterial().get(),
+				m -> Settings.setDefaultDetectorMaterial(m.type())
 			);
 		
 		
@@ -373,7 +427,7 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 				.collect(Collectors.toList());
 		
 		FittingController fits = controller.fitting();
-		OptionBlock fitBlock = makeRadioBlockForPlugins(fitters, fits::getCurveFitter, fits::setCurveFitter);
+		OptionBlock fitBlock = makeRadioBlockForPlugins(fitters, fits::getCurveFitter, fits::setCurveFitter, Settings::getDefaultCurveFitter, Settings::setDefaultCurveFitter);
 
 		return new OptionBlocksPanel(fitBlock);
 		
@@ -386,12 +440,12 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 		Consumer<PluginDescriptor<FittingFunction>> setter = fits::setFittingFunction;
 		List<PluginDescriptor<FittingFunction>> fitters = FittingFunctionRegistry.system().getPlugins();
 		
-		OptionBlock fitBlock = this.makeRadioBlockForFitFns(fitters, getter, setter);
+		OptionBlock fitBlock = this.makeRadioBlockForFitFns(fitters, getter, setter, Settings::getDefaultFittingFunction, Settings::setDefaultFittingFunction);
 
 		return new OptionBlocksPanel(fitBlock);
 	}
 	
-	private <T extends BoltPlugin> OptionBlock makeRadioBlockForPlugins(List<T> instances, Supplier<T> getter, Consumer<T> setter) {
+	private <T extends BoltPlugin> OptionBlock makeRadioBlockForPlugins(List<T> instances, Supplier<T> getter, Consumer<T> setter, Supplier<T> defaultGetter, Consumer<T> defaultSetter) {
 		
 		OptionBlock block = new OptionBlock();
 		ButtonGroup group = new ButtonGroup();
@@ -405,6 +459,13 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 					.withListener(() -> setter.accept(solver))
 					.withSize(OptionSize.LARGE);
 
+			addDefaultPin(
+					radio,
+					radio.getButton(),
+					radio::isSelected,
+					() -> solver.pluginUUID().equals(defaultGetter.get().pluginUUID()),
+					() -> defaultSetter.accept(solver)
+				);
 			block.add(radio);
 
 		}
@@ -413,7 +474,7 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 		
 	}
 	
-	private <T extends FittingFunction> OptionBlock makeRadioBlockForFitFns(List<PluginDescriptor<FittingFunction>> fitters, Supplier<PluginDescriptor<FittingFunction>> getter, Consumer<PluginDescriptor<FittingFunction>> setter) {
+	private <T extends FittingFunction> OptionBlock makeRadioBlockForFitFns(List<PluginDescriptor<FittingFunction>> fitters, Supplier<PluginDescriptor<FittingFunction>> getter, Consumer<PluginDescriptor<FittingFunction>> setter, Supplier<PluginDescriptor<FittingFunction>> defaultGetter, Consumer<PluginDescriptor<FittingFunction>> defaultSetter) {
 		
 		OptionBlock block = new OptionBlock();
 		ButtonGroup group = new ButtonGroup();
@@ -426,6 +487,13 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 					.withListener(() -> setter.accept(proto))
 					.withSize(OptionSize.LARGE);
 			
+			addDefaultPin(
+					radio,
+					radio.getButton(),
+					radio::isSelected,
+					() -> proto.getUUID().equals(defaultGetter.get().getUUID()),
+					() -> defaultSetter.accept(proto)
+				);
 			block.add(radio);
 			
 		}
@@ -434,7 +502,7 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 		
 	}
 	
-	private <T extends SelfDescribing> OptionBlock makeRadioBlock(List<T> instances, Supplier<T> getter, Consumer<T> setter) {
+	private <T extends SelfDescribing> OptionBlock makeRadioBlock(List<T> instances, Supplier<T> getter, Consumer<T> setter, Supplier<T> defaultGetter, Consumer<T> defaultSetter) {
 
 		OptionBlock block = new OptionBlock();
 		ButtonGroup group = new ButtonGroup();
@@ -448,6 +516,13 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 					.withListener(() -> setter.accept(solver))
 					.withSize(OptionSize.LARGE);
 
+			addDefaultPin(
+					radio,
+					radio.getButton(),
+					radio::isSelected,
+					() -> solver.getClass().getName().equals(defaultGetter.get().getClass().getName()),
+					() -> defaultSetter.accept(solver)
+				);
 			block.add(radio);
 
 		}
@@ -465,7 +540,9 @@ public class AdvancedOptionsPanel extends HeaderLayer {
 		
 		OptionBlock overlap = makeRadioBlockForPlugins(solvers, 
 				() -> controller.fitting().getFittingSolver(),
-				controller.fitting()::setFittingSolver
+				controller.fitting()::setFittingSolver,
+				Settings::getDefaultFittingSolver,
+				Settings::setDefaultFittingSolver
 			);
 				
 		return new OptionBlocksPanel(overlap);

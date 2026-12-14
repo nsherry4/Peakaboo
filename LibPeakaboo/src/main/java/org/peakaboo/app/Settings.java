@@ -5,8 +5,19 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.logging.Level;
 
+import org.peakaboo.curvefit.curve.fitting.fitter.CurveFitter;
+import org.peakaboo.curvefit.curve.fitting.fitter.CurveFitterRegistry;
+import org.peakaboo.curvefit.curve.fitting.solver.FittingSolver;
+import org.peakaboo.curvefit.curve.fitting.solver.FittingSolverRegistry;
+import org.peakaboo.curvefit.peak.detector.DetectorMaterialType;
+import org.peakaboo.curvefit.peak.fitting.FittingFunction;
+import org.peakaboo.curvefit.peak.fitting.FittingFunctionRegistry;
 import org.peakaboo.framework.accent.Platform;
 import org.peakaboo.framework.accent.log.OneLog;
+import org.peakaboo.framework.bolt.plugin.core.BoltPlugin;
+import org.peakaboo.framework.bolt.plugin.core.PluginCollection;
+import org.peakaboo.framework.bolt.plugin.core.PluginDescriptor;
+import org.peakaboo.framework.bolt.plugin.core.PluginPreset;
 import org.peakaboo.framework.cyclops.visualization.palette.Gradient;
 import org.peakaboo.framework.cyclops.visualization.palette.Gradients;
 import org.peakaboo.framework.druthers.settings.DummySettingsStore;
@@ -162,6 +173,70 @@ public class Settings {
 	}
 	public static void setLightExports(boolean light) {
 		provider.setBoolean(LIGHT_EXPORTS, light);
+	}
+
+
+	// User defaults for per-session fitting settings like curve fitter and solver.
+	private static final String DEFAULT_CURVE_FITTER = "org.peakaboo.app.session-default.curve-fitter";
+	public static CurveFitter getDefaultCurveFitter() {
+		return defaultInstance(DEFAULT_CURVE_FITTER, CurveFitterRegistry.system());
+	}
+	public static void setDefaultCurveFitter(CurveFitter fitter) {
+		provider.set(DEFAULT_CURVE_FITTER, fitter.pluginUUID());
+	}
+
+	private static final String DEFAULT_FITTING_SOLVER = "org.peakaboo.app.session-default.fitting-solver";
+	public static FittingSolver getDefaultFittingSolver() {
+		return defaultInstance(DEFAULT_FITTING_SOLVER, FittingSolverRegistry.system());
+	}
+	public static void setDefaultFittingSolver(FittingSolver solver) {
+		provider.set(DEFAULT_FITTING_SOLVER, solver.pluginUUID());
+	}
+
+	private static final String DEFAULT_FITTING_FUNCTION = "org.peakaboo.app.session-default.fitting-function";
+	public static PluginDescriptor<FittingFunction> getDefaultFittingFunction() {
+		return defaultPlugin(DEFAULT_FITTING_FUNCTION, FittingFunctionRegistry.system());
+	}
+	public static void setDefaultFittingFunction(PluginDescriptor<FittingFunction> function) {
+		provider.set(DEFAULT_FITTING_FUNCTION, function.getUUID());
+	}
+
+	private static final String DEFAULT_DETECTOR_MATERIAL = "org.peakaboo.app.session-default.detector-material";
+	public static DetectorMaterialType getDefaultDetectorMaterial() {
+		try {
+			return DetectorMaterialType.valueOf(provider.get(DEFAULT_DETECTOR_MATERIAL, ""));
+		} catch (IllegalArgumentException e) {
+			return DetectorMaterialType.getDefault();
+		}
+	}
+	public static void setDefaultDetectorMaterial(DetectorMaterialType material) {
+		provider.set(DEFAULT_DETECTOR_MATERIAL, material.name());
+	}
+
+	private static final String DEFAULT_ESCAPE_PEAKS = "org.peakaboo.app.session-default.escape-peaks";
+	public static boolean getDefaultEscapePeaks() {
+		return provider.getBoolean(DEFAULT_ESCAPE_PEAKS, true);
+	}
+	public static void setDefaultEscapePeaks(boolean show) {
+		provider.setBoolean(DEFAULT_ESCAPE_PEAKS, show);
+	}
+
+	/**
+	 * Returns the plugin stored under the given key, or the registry's preset if
+	 * none is stored or the stored one is no longer available
+	 */
+	private static <P extends BoltPlugin, R extends PluginCollection<P> & PluginPreset<P>> PluginDescriptor<P> defaultPlugin(String key, R registry) {
+		String uuid = provider.get(key, null);
+		if (uuid == null) { return registry.getPreset(); }
+		return registry.getByUUID(uuid).orElseGet(registry::getPreset);
+	}
+
+	/**
+	 * Returns an instance of the plugin stored under the given key, falling back to
+	 * the preset if it isn't available or can't be created
+	 */
+	private static <P extends BoltPlugin, R extends PluginCollection<P> & PluginPreset<P>> P defaultInstance(String key, R registry) {
+		return defaultPlugin(key, registry).create().orElseGet(registry::getPresetInstance);
 	}
 
 }

@@ -35,6 +35,9 @@ public enum PeakabooIcons implements IconSet {
 	MENU_PLUGIN,
 	MENU_MAIN,
 	
+	PIN,
+	PIN_FILLED,
+	
 	;
 
 	public static final String ASSET_PATH = "/org/peakaboo/ui/swing/icons/";

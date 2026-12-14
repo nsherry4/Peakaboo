@@ -53,7 +53,7 @@ public class CurveFitterRegistry extends PeakabooPluginRegistry<CurveFitter> imp
 	}
 	@Override
 	public PluginDescriptor<CurveFitter> getPreset() {
-		return this.getByClass(UnderCurveFitter.class).orElseThrow();
+		return this.getByClass(CautiousCurveFitter.class).orElseThrow();
 	}
 
 

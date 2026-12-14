@@ -51,7 +51,7 @@ public class FittingSolverRegistry extends PeakabooPluginRegistry<FittingSolver>
 	}
 	@Override
 	public PluginDescriptor<FittingSolver> getPreset() {
-		return this.getByClass(GreedyFittingSolver.class).orElseThrow();
+		return this.getByClass(IterativeFittingSolver.class).orElseThrow();
 	}
 	
 

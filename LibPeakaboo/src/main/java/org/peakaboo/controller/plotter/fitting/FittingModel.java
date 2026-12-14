@@ -5,13 +5,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.peakaboo.app.Settings;
+import org.peakaboo.curvefit.curve.fitting.FittingParameters;
 import org.peakaboo.curvefit.curve.fitting.FittingResultSetView;
 import org.peakaboo.curvefit.curve.fitting.FittingSet;
 import org.peakaboo.curvefit.curve.fitting.fitter.CurveFitter;
-import org.peakaboo.curvefit.curve.fitting.fitter.CurveFitterRegistry;
 import org.peakaboo.curvefit.curve.fitting.solver.FittingSolver;
-import org.peakaboo.curvefit.curve.fitting.solver.GreedyFittingSolver;
-import org.peakaboo.curvefit.peak.detector.DetectorMaterialType;
 import org.peakaboo.curvefit.peak.transition.ITransitionSeries;
 import org.peakaboo.framework.eventful.cache.EventfulNullableCache;
 
@@ -60,13 +59,18 @@ public class FittingModel
 	{
 		selections = new FittingSet();
 		proposals = new FittingSet();
-		selections.getFittingParameters().setDetectorMaterial(DetectorMaterialType.getDefault());
-		proposals.getFittingParameters().setDetectorMaterial(DetectorMaterialType.getDefault());
+		// Update both selections and proposed selections with user defaults, plus curve fitter and solver directly
+		for (FittingSet fittings : List.of(selections, proposals)) {
+			FittingParameters parameters = fittings.getFittingParameters();
+			parameters.setDetectorMaterial(Settings.getDefaultDetectorMaterial());
+			parameters.setFittingFunction(Settings.getDefaultFittingFunction());
+			parameters.setShowEscapePeaks(Settings.getDefaultEscapePeaks());
+		}
 		selectionResults = null;
 		proposalResults = null;
 		highlighted = new ArrayList<>();
-		curveFitter = CurveFitterRegistry.system().getPresetInstance();
-		fittingSolver = new GreedyFittingSolver();
+		curveFitter = Settings.getDefaultCurveFitter();
+		fittingSolver = Settings.getDefaultFittingSolver();
 		annotations = new HashMap<>();
 	}
 	
