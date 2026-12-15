@@ -62,7 +62,7 @@ public class RatioMapMode extends MapMode {
 		// otherwise, just a transparent black palette
 		Palette palette = new SingleColourPalette(new PaletteColour(0x00000000));
 		if (validRatio) {
-			palette = new RatioPalette(Gradients.RATIO_THERMAL);
+			palette = new RatioPalette(spectrumSteps, Gradients.RATIO_THERMAL);
 		}
 		
 		

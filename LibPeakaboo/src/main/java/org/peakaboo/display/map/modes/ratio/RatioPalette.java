@@ -5,8 +5,8 @@ import org.peakaboo.framework.cyclops.visualization.palette.Gradient;
 
 public class RatioPalette extends ColourStopPalette {
 
-	public RatioPalette(Gradient gradient) {
-		super(gradient, true);
+	public RatioPalette(int steps, Gradient gradient) {
+		super(steps, gradient, true);
 	}
 
 }

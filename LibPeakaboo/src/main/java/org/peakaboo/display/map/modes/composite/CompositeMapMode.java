@@ -38,7 +38,7 @@ public class CompositeMapMode extends MapMode{
 		backend.setSource(settings.getBg());
 		backend.fill();
 		
-		Palette palette	= new ColourStopPalette(settings.gradient);
+		Palette palette	= new ColourStopPalette(spectrumSteps, settings.gradient, false);
 
 		dr.uninterpolatedWidth = settings.filteredDataWidth;
 		dr.uninterpolatedHeight = settings.filteredDataHeight;

@@ -56,7 +56,7 @@ public class CorrelationMapMode extends MapMode {
 		boolean oldVector = dr.drawToVectorSurface;
 		dr.drawToVectorSurface = backend.isVectorSurface();
 
-		Palette palette = new ColourStopPalette(settings.gradient);
+		Palette palette = new ColourStopPalette(spectrumSteps, settings.gradient, false);
 		
 		List<AxisPainter> axisPainters = new ArrayList<>();
 		super.setupTitleAxisPainters(settings, axisPainters);
