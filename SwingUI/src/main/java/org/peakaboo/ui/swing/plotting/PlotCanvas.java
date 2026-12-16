@@ -10,6 +10,7 @@ import java.io.File;
 import java.net.URL;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.logging.Level;
@@ -51,7 +52,9 @@ public class PlotCanvas extends GraphicsPanel implements Scrollable {
 	private Plotter plotter;
 	
 	private PlotPanel plotPanel;
-	
+
+	private Coord<Integer> lastPickCoords;
+
 
 	PlotCanvas(final PlotController controller, final PlotPanel parent) {
 
@@ -83,6 +86,12 @@ public class PlotCanvas extends GraphicsPanel implements Scrollable {
 			@Override
 			public void mouseMoved(MouseEvent e) {
 				Coord<Integer> mouseCoords = new Coord<>(e.getX(), e.getY());
+
+				// Moving away ends a series of clicks on the same spot
+				if (!isNearLastPick(mouseCoords)) {
+					lastPickCoords = null;
+				}
+
 				int channel = plotter.getChannel(e.getX());
 				onMouseMove(channel, mouseCoords);
 			}
@@ -127,15 +136,44 @@ public class PlotCanvas extends GraphicsPanel implements Scrollable {
 		if (onSingleClickCallback != null) {
 			onSingleClickCallback.accept(channel, mouseCoords);
 		} else {
-			ITransitionSeries bestFit = controller.fitting().selectTransitionSeriesAtChannel(channel);
-			
+			ITransitionSeries bestFit = pickFitting(channel, mouseCoords);
+
 	        controller.fitting().setHighlightedTransitionSeries(Collections.emptyList());
 	        if (bestFit != null) {
 	            controller.fitting().setHighlightedTransitionSeries(Collections.singletonList(bestFit));
 	        }
 		}
 	}
+
+	private ITransitionSeries pickFitting(int channel, Coord<Integer> mouseCoords) {
+		// Without individual fittings drawn, the user can't see what they'd be
+		// picking between, so the strongest fitting wins
+		if (!controller.view().getShowIndividualSelections()) {
+			lastPickCoords = null;
+			return controller.fitting().selectTransitionSeriesAtChannel(channel);
+		}
+
+		boolean cycle = isNearLastPick(mouseCoords);
+		lastPickCoords = mouseCoords;
+
+		// select transition series near the given channel, filter by y bounds, and
+		// sort weakest first for the tightest match and so each fit has some "exposed" area.
+		return controller.fitting().selectTransitionSeries(
+				channel,
+				fit -> mouseCoords.y >= plotter.getY(fit.getFit().get(channel)) - 2f,
+				Comparator.comparingDouble(fit -> fit.getFit().get(channel)),
+				cycle
+			);
+	}
 	
+	// Whether a point is close enough to the last pick to count as the same spot
+	private boolean isNearLastPick(Coord<Integer> coords) {
+		int slackDistance = 4;
+		return lastPickCoords != null
+				&& Math.abs(lastPickCoords.x - coords.x) <= slackDistance
+				&& Math.abs(lastPickCoords.y - coords.y) <= slackDistance;
+	}
+
 	private void onDoubleClick(int channel, Coord<Integer> mouseCoords) {
 		if (onDoubleClickCallback != null) {
 			onDoubleClickCallback.accept(channel, mouseCoords);

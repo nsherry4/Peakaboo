@@ -4,16 +4,19 @@ import static java.util.stream.Collectors.toList;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.stream.Collectors;
 
 import org.peakaboo.controller.plotter.PlotController;
 import org.peakaboo.controller.session.v2.SavedFittings;
+import org.peakaboo.curvefit.curve.fitting.CurveView;
 import org.peakaboo.curvefit.curve.fitting.EnergyCalibration;
 import org.peakaboo.curvefit.curve.fitting.FittingResultSetView;
 import org.peakaboo.curvefit.curve.fitting.FittingResultView;
@@ -333,7 +336,70 @@ public class FittingController extends EventfulType<Boolean>
 		}
 		return bestFit.getTransitionSeries();
 	}
-	
+
+	/** Returns the visible fitted transition series which are intense at the given channel */
+	public List<ITransitionSeries> getIntenseTransitionSeriesAtChannel(int channel) {
+		return getFittingSelections().getVisibleCurves().stream()
+				.filter(curve -> curve.getIntenseChannels().contains(channel))
+				.map(CurveView::getTransitionSeries)
+				.collect(toList());
+	}
+
+
+	/**
+	 * General purpose transition series selection method that provides greater flexibility
+	 * than selectTransitionSeriesAtChannel but is more involved to use. When no viable
+	 * candidates are available, this method falls back to selectTransitionSeriesAtChannel
+	 *
+	 * @param channel restricts candidates to ones which are intense at this channel
+	 * @param inclusionCriteria custom filtering on potential transition series
+	 * @param sortOrder custom ordering on potential transition series
+	 * @param cycle When the highlighted selection is in the final candidates list, this
+	 *                 will choose the next candidate in the list after the highlight,
+	 *                 rather than always choosing the first
+	 * @return selected candidate or null when even the fallback produces no candidates
+	 */
+	public ITransitionSeries selectTransitionSeries(
+			int channel,
+			Predicate<FittingResultView> inclusionCriteria,
+			Comparator<FittingResultView> sortOrder,
+			boolean cycle
+	) {
+		FittingResultSetView results = getFittingSelectionResults();
+		if (results == null) {
+			return null;
+		}
+
+		// Find all TS which are intense at the given channel and that meet the caller's criteria
+		List<ITransitionSeries> candidates = getIntenseTransitionSeriesAtChannel(channel).stream()
+				// For each TS, look up the fitting results
+				.map(results::getFitForTransitionSeries)
+				// convert each optional into a stream of length 1 or 0: [[a], [], [b], [c], []]
+				// and flatmap it to a single stream of values
+				.flatMap(Optional::stream)
+				// Remove anything which doesn't match the caller's criteria
+				.filter(inclusionCriteria)
+				// Sort by the caller's preferred sort order
+				.sorted(sortOrder)
+				// Convert back to the TS
+				.map(FittingResultView::getTransitionSeries)
+				// Dump the stream into a list
+				.collect(toList());
+		
+		if (candidates.isEmpty()) {
+			return selectTransitionSeriesAtChannel(channel);
+		}
+
+		List<ITransitionSeries> highlighted = getHighlightedTransitionSeries();
+		if (cycle && highlighted != null && highlighted.size() == 1) {
+			int index = candidates.indexOf(highlighted.get(0));
+			if (index >= 0) {
+				return candidates.get((index + 1) % candidates.size());
+			}
+		}
+		return candidates.get(0);
+	}
+
 	public boolean canMap()
 	{
 		return ! (getVisibleTransitionSeries().isEmpty() || plot.data().getDataSet().getScanData().isEmpty());

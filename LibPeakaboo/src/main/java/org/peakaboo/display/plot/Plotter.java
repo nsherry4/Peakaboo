@@ -406,6 +406,22 @@ public class Plotter {
 		return channel;
 
 	}
+
+	/**
+	 * Returns the y coordinate at which the given value would be drawn, or NaN if
+	 * nothing has been drawn yet. This mirrors the value transform in {@link PlotPainter}.
+	 */
+	public float getY(float value) {
+		if (plotDrawing == null) return Float.NaN;
+
+		DrawingRequest dr = plotDrawing.getDR();
+		Bounds<Float> axesY = plotDrawing.getPlotOffsetFromBottomLeft().y;
+		float plotHeight = axesY.end - axesY.start + 1;
+
+		if (dr.viewTransform == ViewTransform.LOG) value = (float)Math.log1p(value);
+		float fraction = value / PlotDrawing.getDataScale(dr);
+		return axesY.start + plotHeight - fraction * plotHeight;
+	}
 	
 	
 	public void invalidate() {
